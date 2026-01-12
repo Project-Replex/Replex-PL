@@ -21,7 +21,7 @@ Zynq-7000의 PL(Programmable Logic) 영역을 사용하여 OS 오버헤드가 �
 - **1D Distance Tracking:** 1D LiDAR와 초음파 센서의 거리 데이터를 융합하여 전방 장애물과의 상대 거리 및 속도를 초고속으로 추적.
 - **Hardware Accelerated LSTM:** 시계열 센서 데이터($d_t, d_{t-1}, ...$) 처리를 위한 경량화된 LSTM Inference Engine 탑재.
 - **Strict Timing Guarantee:** 입력부터 제어 출력까지 **1ms 미만**의 처리 속도 보장.
-- **Low Power Design:** 전체 소비 전력 **2.0W** 이내 설계 (Dynamic + Static Power).
+- **Low Power Design:** 소비 전력 **2.0W** 이내 설계 (Dynamic + Static Power)(2.0W for PL Region Only).
 
 ---
 
@@ -85,12 +85,11 @@ FPGA Top Module의 물리적 입출력 포트는 다음과 같이 정의한다. 
 | `o_override_stat` | Output | 1 | 제어권 회수 상태 알림 Flag (High: Override) |
 
 ### 4.4. Actuator Output
-
 | **Signal Name** | **Direction** | **Width** | **Description** |
 | --- | --- | --- | --- |
-| `o_motor_pwm` | Output | 1 | DC Motor PWM Control Signal |
-| `o_motor_dir` | Output | 1 | DC Motor Direction Control |
-| `o_servo_pwm` | Output | 1 | Steering Servo PWM Control |
+| `o_servo_ang` | Output | 16 | Steering Servo Angle Control |
+| `o_motor_pwm` | Output | 4 | DC Motor PWM Control Signal |
+| `o_motor_dir` | Output | 4 | DC Motor Direction Control |
 | `o_brake_led` | Output | 1 | Emergency Braking Indicator |
 
 ---
@@ -107,6 +106,11 @@ FPGA Top Module의 물리적 입출력 포트는 다음과 같이 정의한다. 
 
 - **Logic Cells:** Zynq-7000 PL 영역 가용 자원의 **60%** 이내 사용 권장 (1D 데이터 처리로 인한 부하 감소 반영).
 - **DSP Slices:** LSTM 연산을 위해 가용 자원의 **80%** 이내 할당.
+
+### 5.3 Safety Behavior
+
+- Default Output State: 시스템 리셋(`i_rst_n = 0`) 또는 초기화 중일 때, `o_motor_pwm`은 반드시 Neutral (1.5ms duty) 또는 Brake Mode를 유지하여 급발진을 방지해야 한다.
+- Watchdog Reaction: 내부 로직 오류 감지 시, 즉시 Safe State로 천이하고 `o_brake_led`를 점멸한다.
 
 ---
 
